@@ -104,7 +104,24 @@ test('school facts keep one phone, one Facebook profile, postal code and hours',
   assert.deepEqual(jsonLdIssues(school), [])
   const schoolNode = school['@graph'].find((node) => Array.isArray(node['@type']))
   assert.deepEqual(schoolNode && 'sameAs' in schoolNode ? schoolNode.sameAs : [], ['https://www.facebook.com/TTLCph/'])
+  assert.ok(schoolNode && 'openingHoursSpecification' in schoolNode)
+  assert.deepEqual(schoolNode.openingHoursSpecification.dayOfWeek, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])
   assert.equal(JSON.stringify(school).includes('285270287994540'), false)
+})
+
+test('school hours validation rejects a weekend day or a missing weekday', () => {
+  const school = schoolStructuredData({})
+  const schoolNode = school['@graph'].find((node) => 'openingHoursSpecification' in node)
+  assert.ok(schoolNode)
+  const hours = schoolNode.openingHoursSpecification
+  const weekdays = hours.dayOfWeek.slice(0, -1)
+  for (const dayOfWeek of [weekdays, [...weekdays, 'Saturday'], [...weekdays, 'Sunday']]) {
+    const issues = jsonLdIssues({
+      ...school,
+      '@graph': [{ ...schoolNode, openingHoursSpecification: { ...hours, dayOfWeek } }],
+    })
+    assert.ok(issues.includes('Opening hours must list Monday through Friday only'))
+  }
 })
 
 test('parent FAQs stay within 8-12, publish no tuition amount, and mark missing owner facts', () => {
@@ -115,7 +132,11 @@ test('parent FAQs stay within 8-12, publish no tuition amount, and mark missing 
   const tuition = faqs.find((faq) => faq.id === 'tuition')
   const requirements = faqs.find((faq) => faq.id === 'requirements')
   const classTimes = faqs.find((faq) => faq.id === 'class-times')
+  const hours = faqs.find((faq) => faq.id === 'hours')
+  const hoursLabel = 'Monday to Friday, 8:00 AM to 5:00 PM. Closed Saturday and Sunday.'
   assert.match(classTimes?.answer || '', /no Saturday classes/i)
+  assert.equal(hours?.answer, `The center is open ${hoursLabel}`)
+  assert.equal(schema.mainEntity.find((question) => question.name === hours?.question)?.acceptedAnswer.text, hours?.answer)
   assert.match(tuition?.ownerTodo || '', /TODO\(owner\)/)
   assert.match(requirements?.ownerTodo || '', /TODO\(owner\)/)
   const published = JSON.stringify(schema)
@@ -133,7 +154,7 @@ test('parent FAQs stay within 8-12, publish no tuition amount, and mark missing 
   assert.match(summary, /\/programs\/discovery-drivers/)
   assert.equal(summary.includes('discovery-driveres'), false)
   assert.equal(summary.includes('TODO'), false)
-  assert.match(summary, /Monday to Saturday, 8:00 AM to 5:00 PM/)
+  assert.ok(summary.includes(hoursLabel))
 })
 
 test('slug input cannot alter CMS filters', async (t) => {

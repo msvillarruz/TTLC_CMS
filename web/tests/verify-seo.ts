@@ -25,6 +25,7 @@ try {
   })
 
   const origin = 'http://127.0.0.1:3032'
+  const hoursLabel = 'Monday to Friday, 8:00 AM to 5:00 PM. Closed Saturday and Sunday.'
   const sitemap = await fetch(`${origin}/sitemap.xml`)
   assert.equal(sitemap.status, 200)
   assert.ok(sitemap.headers.get('content-type')?.includes('xml'))
@@ -66,6 +67,7 @@ try {
     assert.ok(hasType(schemas, 'Preschool') && hasType(schemas, 'ChildCare'), `${path}: preschool and childcare types`)
     assert.ok(hasType(schemas, 'WebPage') || hasType(schemas, 'Article'), `${path}: page schema`)
     if (path !== '/') assert.ok(hasType(schemas, 'BreadcrumbList'), `${path}: breadcrumb`)
+    if (path === '/contact') assert.ok(html.includes(hoursLabel), 'contact page opening hours')
     if (path === '/') {
       assert.ok(hasType(schemas, 'FAQPage'), 'homepage FAQPage')
       assert.ok(html.includes('What ages are the classes for?'), 'Visible parent FAQ')
@@ -88,7 +90,7 @@ try {
     }
     if (path === '/llms.txt' || path === '/llms-full.txt') {
       const text = await response.text()
-      assert.match(text, /Monday to Saturday, 8:00 AM to 5:00 PM/)
+      assert.ok(text.includes(hoursLabel), `${path}: opening hours`)
       assert.match(text, /\/programs\/discovery-drivers/)
       assert.equal(text.includes('discovery-driveres'), false)
       assert.equal(text.includes('TODO'), false)

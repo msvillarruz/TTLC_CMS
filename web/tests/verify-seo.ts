@@ -26,6 +26,11 @@ try {
 
   const origin = 'http://127.0.0.1:3032'
   const hoursLabel = 'Monday to Friday, 8:00 AM to 5:00 PM. Closed Saturday and Sunday.'
+  const footerProfiles = [
+    ['Facebook', 'https://www.facebook.com/TTLCph/'],
+    ['Instagram', 'https://www.instagram.com/tinythinkerslc/'],
+    ['LinkedIn', 'https://www.linkedin.com/company/tiny-thinkers-learning-center/'],
+  ]
   const sitemap = await fetch(`${origin}/sitemap.xml`)
   assert.equal(sitemap.status, 200)
   assert.ok(sitemap.headers.get('content-type')?.includes('xml'))
@@ -46,6 +51,11 @@ try {
     const response = await fetch(origin + path)
     assert.equal(response.status, 200, path)
     const html = await response.text()
+    const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1] || ''
+    const profiles = [...footer.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+      .map(([, href, content]) => [content.replace(/<[^>]*>/g, '').trim(), href])
+      .filter(([label]) => footerProfiles.some(([profile]) => profile === label))
+    assert.deepEqual(profiles, footerProfiles, `${path}: footer profile links`)
     const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] || ''
     const canonical = [...head.matchAll(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/g)].map((m) => new URL(m[1]).href)
     // Next normalizes a root canonical's trailing slash; URL equality preserves this.
@@ -126,7 +136,7 @@ try {
   } catch (error) {
     console.log(`Schema.org validator was not reachable: ${error instanceof Error ? error.message : error}`)
   }
-  console.log(`Verified ${urls.length} sitemap URLs, canonical and sharing tags, hreflang, JSON-LD, parent FAQ, llms files, Discovery Drivers redirect, 404 and sharing image.`)
+  console.log(`Verified ${urls.length} sitemap URLs, footer profile links, canonical and sharing tags, hreflang, JSON-LD, parent FAQ, llms files, Discovery Drivers redirect, 404 and sharing image.`)
 } finally {
   server.kill('SIGTERM')
   if (server.exitCode === null) await once(server, 'exit')

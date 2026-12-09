@@ -66,7 +66,7 @@ export default async function HomePage() {
     getTestimonials().catch(() => []),
   ])
 
-  const headline = homePage.heroHeadline || "Your child's best beginning"
+  const headline = homePage.heroHeadline || "Your Child's Best Beginning"
   const subline = homePage.heroSubline || 'A play-based learning center dedicated to fostering curiosity, creativity, and confidence in every child.'
   const faqs = parentFaqs(programs, settings)
 
